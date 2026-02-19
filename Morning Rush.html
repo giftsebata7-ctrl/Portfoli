@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Morning Rush</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f0f2f5; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; }
+        #game-container { background: white; padding: 2rem; border-radius: 12px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); width: 90%; max-width: 500px; text-align: center; }
+        .timer { font-size: 1.5rem; font-weight: bold; color: #d9534f; margin-bottom: 1rem; }
+        .scenario { font-size: 1.2rem; margin-bottom: 1.5rem; min-height: 80px; color: #333; }
+        .btn { display: block; width: 100%; padding: 12px; margin: 10px 0; border: none; border-radius: 6px; cursor: pointer; font-size: 1rem; transition: background 0.2s; background: #007bff; color: white; }
+        .btn:hover { background: #0056b3; }
+        #score-screen { display: none; }
+        .stat { margin: 10px 0; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    <div id="play-screen">
+        <div class="timer">Time Left: <span id="time">90</span>s</div>
+        <div class="scenario" id="scenario-text">The alarm didn't go off! You have a huge presentation in an hour. What's the priority?</div>
+        <div id="options">
+            </div>
+    </div>
+
+    <div id="score-screen">
+        <h2>You made it to the door!</h2>
+        <div class="stat">Professionalism: <span id="final-prof">0</span>/100</div>
+        <div class="stat">Well-being: <span id="final-well">0</span>/100</div>
+        <p id="feedback"></p>
+        <button class="btn" onclick="location.reload()">Try Again</button>
+    </div>
+</div>
+
+<script>
+    let timeLeft = 90;
+    let prof = 0;
+    let well = 0;
+    let currentStep = 0;
+
+    const scenarios = [
+        {
+            text: "You're starving. Do you make a full breakfast or grab a granola bar?",
+            options: [
+                { text: "Full Breakfast (-15s, +20 Well-being)", time: 15, prof: 0, well: 20 },
+                { text: "Granola Bar (-2s, +5 Well-being)", time: 2, prof: 0, well: 5 }
+            ]
+        },
+        {
+            text: "Your shirt is wrinkled. Iron it or wear a sweater over it?",
+            options: [
+                { text: "Iron it (-10s, +20 Professionalism)", time: 10, prof: 20, well: 0 },
+                { text: "Sweater fix (-3s, +5 Professionalism)", time: 3, prof: 5, well: 0 }
+            ]
+        },
+        {
+            text: "You realize you forgot to review your notes. Study now or during the commute?",
+            options: [
+                { text: "Study now (-20s, +30 Professionalism)", time: 20, prof: 30, well: -10 },
+                { text: "Commute study (-5s, +10 Professionalism)", time: 5, prof: 10, well: 0 }
+            ]
+        },
+        {
+            text: "The cat knocked over a plant. Clean it now or leave it for later?",
+            options: [
+                { text: "Clean it (-12s, +15 Well-being/Peace)", time: 12, prof: 0, well: 15 },
+                { text: "Leave it (-0s, -10 Well-being/Guilt)", time: 0, prof: 0, well: -10 }
+            ]
+        },
+        {
+            text: "Final check: You can't find your keys! Tidy up to find them or frantic search?",
+            options: [
+                { text: "Tidy search (-15s, +10 Prof)", time: 15, prof: 10, well: 5 },
+                { text: "Frantic search (-8s, -10 Well-being)", time: 8, prof: 0, well: -10 }
+            ]
+        }
+    ];
+
+    function updateDisplay() {
+        if (currentStep >= scenarios.length || timeLeft <= 0) {
+            showEnd();
+            return;
+        }
+        
+        const s = scenarios[currentStep];
+        document.getElementById('scenario-text').innerText = s.text;
+        const optionsDiv = document.getElementById('options');
+        optionsDiv.innerHTML = '';
+        
+        s.options.forEach(opt => {
+            const btn = document.createElement('button');
+            btn.className = 'btn';
+            btn.innerText = opt.text;
+            btn.onclick = () => makeChoice(opt);
+            optionsDiv.appendChild(btn);
+        });
+    }
+
+    function makeChoice(opt) {
+        timeLeft -= opt.time;
+        prof += opt.prof;
+        well += opt.well;
+        currentStep++;
+        document.getElementById('time').innerText = Math.max(0, timeLeft);
+        updateDisplay();
+    }
+
+    function showEnd() {
+        document.getElementById('play-screen').style.display = 'none';
+        document.getElementById('score-screen').style.display = 'block';
+        document.getElementById('final-prof').innerText = prof;
+        document.getElementById('final-well').innerText = well;
+
+        let msg = "";
+        if (timeLeft < 0) msg = "You were late, but you're here!";
+        else if (prof > 50 && well > 30) msg = "Perfect balance! You're a priority master.";
+        else if (prof > well) msg = "You look great, but you're a bit stressed!";
+        else msg = "You feel great, but maybe a little unprepared!";
+        document.getElementById('feedback').innerText = msg;
+    }
+
+    const timerInterval = setInterval(() => {
+        if (currentStep < scenarios.length) {
+            timeLeft--;
+            document.getElementById('time').innerText = Math.max(0, timeLeft);
+            if (timeLeft <= 0) {
+                clearInterval(timerInterval);
+                showEnd();
+            }
+        } else {
+            clearInterval(timerInterval);
+        }
+    }, 1000);
+
+    updateDisplay();
+</script>
+
+</body>
+</html>
